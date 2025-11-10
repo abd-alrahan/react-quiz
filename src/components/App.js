@@ -138,43 +138,32 @@ export default function App() {
     0
   );
 
-  // useEffect(function () {
-  //   fetch("http://localhost:8000/questions")
-  //     .then((res) => res.json())
-  //     .then((data) => dispatch({ type: "dataRecevied", payload: data }))
-  //     .catch((err) => dispatch({ type: "dataFailed" }));
-  // }, []);
-
+  // Fetch from GitHub Pages
   useEffect(function () {
-    Promise.all([
-      fetch("http://localhost:8000/questions"),
-      fetch("http://localhost:8000/highscore"),
-    ])
-      .then(([questionsRes, highscoreRes]) =>
-        Promise.all([questionsRes.json(), highscoreRes.json()])
-      )
-      .then(([questionsData, highscoreData]) =>
+    fetch("https://abd-alrahan.github.io/question-s-server/db.json")
+      .then((res) => res.json())
+      .then((data) => {
+        const savedHighscore = JSON.parse(localStorage.getItem("highscore"));
         dispatch({
           type: "dataRecevied",
           payload: {
-            questions: questionsData,
-            highscore: highscoreData.value,
+            questions: data.questions,
+            highscore: savedHighscore ?? data.highscore.value,
           },
-        })
-      )
+        });
+      })
       .catch((err) => dispatch({ type: "dataFailed" }));
   }, []);
 
+  // Save highscore locally instead of PATCH
   useEffect(
     function () {
       if (status !== "finished" || highscore > points) return;
-      fetch("http://localhost:8000/highscore", {
-        method: "PATCH",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({ value: highscore }),
-      }).catch((err) => dispatch({ type: "dataFailed" }));
+      try {
+        localStorage.setItem("highscore", JSON.stringify(highscore));
+      } catch (err) {
+        dispatch({ type: "dataFailed" });
+      }
     },
     [highscore, points, status]
   );
